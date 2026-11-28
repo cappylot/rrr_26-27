@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { computeStandings, crossTable } from '../js/standings.js'
-import { loadRound1, fixture } from './helpers.js'
+import { loadRound1, loadAfterRound, fixture } from './helpers.js'
 
 const order = (rows) => rows.map((r) => r.player.id)
 
@@ -71,14 +71,32 @@ test('forfeits score but do not count as games played', () => {
   assert.equal(a.tiebreaks.WIN, 1)
 })
 
-test('forfeit wins add nothing to SB, even once the absent opponent has points', () => {
+test('forfeit wins count toward SB with the absent opponent\'s score, capped at the winner\'s', () => {
   const rows = computeStandings(fixture(['a', 'b', 'c', 'd'], [
     [['a', 'd', '+-'], ['b', 'c', '1-0']],
     [['d', 'c', '1-0'], ['a', 'b', '1/2-1/2']],
   ]))
   const a = rows.find((r) => r.player.id === 'a')
   assert.equal(a.score, 1.5)
-  assert.equal(a.tiebreaks.SB, 0.5 * 1.5) // only the draw with b (1½) counts
+  assert.equal(a.tiebreaks.SB, 1 * 1 + 0.5 * 1.5) // d has 1, under a's 1½; plus the draw with b (1½)
+  const capped = computeStandings(fixture(['a', 'b', 'c', 'd'], [
+    [['a', 'd', '+-'], ['b', 'c', '1-0']],
+    [['d', 'b', '1-0'], ['c', 'a', '1-0']],
+    [['d', 'c', '1-0'], ['a', 'b', '0-1']],
+  ])).find((r) => r.player.id === 'a')
+  assert.equal(capped.tiebreaks.SB, 1) // d has 2 but a only 1, so the forfeit is worth 1
+})
+
+test('round 3 standings match the ChessManager sheet, including the forfeit in SB', async () => {
+  const model = await loadAfterRound(3)
+  assert.deepEqual(model.problems, [])
+  const rows = computeStandings(model)
+  assert.deepEqual(order(rows), ['tomaszewski', 'kaplow', 'j-peukert', 'guo', 'friedrich', 'johnen', 'h-peukert', 'grozea'])
+  assert.deepEqual(rows.map((r) => r.score), [3, 3, 2, 1, 1, 1, 0.5, 0.5])
+  assert.deepEqual(rows.map((r) => r.tiebreaks.SB), [3.5, 2.5, 1.5, 1, 0.5, 0.5, 0.5, 0.5])
+  assert.deepEqual(rows.map((r) => r.tiebreaks.WIN), [3, 3, 2, 1, 1, 0, 0, 0])
+  assert.deepEqual(rows.map((r) => r.tiebreaks.BWG), [1, 1, 1, 0, 0, 0, 0, 0])
+  assert.equal(rows[4].decidedBy, 'WIN') // Friedrich's forfeit win puts him above Johnen
 })
 
 test('cross-table is rank-ordered with results mirrored and live games marked', async () => {

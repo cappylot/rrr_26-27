@@ -106,7 +106,8 @@ The standings use ChessManager's round-robin rules, so the site and the app alwa
 - **Order:** points first. Ties are then broken by Sonneborn-Berger → direct encounter → number
   of wins → wins with Black → pairing number. The order can be changed with `"tiebreaks"`.
 - **Direct encounter** only counts when every tied player has played every other tied player.
-- **Forfeits** score points but don't count as games played.
+- **Forfeits** score points but don't count as games played. A forfeit win still counts as a
+  win, and in SB it is credited with the absent opponent's score (capped at the winner's own).
 
 The Standings CSV has the same columns as ChessManager's CSV export: Rank, Player, Rating,
 Points, SB, WIN, BWG, LOT. SB values with quarter points (for example 0.25) are written exactly.

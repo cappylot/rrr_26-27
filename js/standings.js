@@ -41,10 +41,9 @@ export function computeStandings(model) {
   const played = (id) => cards.get(id).filter((c) => c.category === 'played')
 
   const value = {
-    // Forfeits add nothing to SB: no game was played, so there is no opponent's score to credit.
-    SB: (id) => sum(contributions(id)
-      .filter((x) => x.card.category !== 'forfeitWin' && x.card.category !== 'forfeitLoss')
-      .map((x) => x.card.points * x.value)),
+    // Forfeits count like ChessManager: a forfeit win is credited with the absent opponent's score,
+    // capped at the winner's own score (FIDE C.07 Art. 16).
+    SB: (id) => sum(contributions(id).map((x) => x.card.points * x.value)),
     BH: (id) => sum(contributions(id).map((x) => x.value)),
     WIN: (id) => cards.get(id).filter((c) =>
       c.category === 'forfeitWin' || ((c.category === 'played' || c.category === 'bye') && eq(c.points, scoring.win) && c.points > 0)).length,
