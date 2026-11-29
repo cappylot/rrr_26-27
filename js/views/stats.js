@@ -17,7 +17,7 @@ export function renderStats(ctx) {
       </div>
     </div>
 
-    <div class="kpis">
+    <div class="stat-tiles four">
       ${kpi('Games finished', `${s.finished}<small>/ ${model.players.length * (model.players.length - 1) / 2}</small>`, `${percent(s.finished / (model.players.length * (model.players.length - 1) / 2))} of the event`)}
       ${kpi('Decisive', percent(s.decisiveShare), `${s.results.white + s.results.black} of ${s.finished} games`)}
       ${kpi('White score', percent(s.whiteScore), `${score(s.results.white + s.results.draw / 2)} of ${s.finished} points`)}
@@ -79,7 +79,7 @@ export function renderStats(ctx) {
           <tbody>
             ${s.openings.map((o) => `<tr>
               <td class="t-left"><b>${esc(o.eco)}</b></td>
-              <td class="t-left" style="white-space:normal;min-width:180px">${esc(o.name)}<br><span class="muted" style="font-size:12.5px">${o.games.map((p) => `<a href="#/game/${p.id}">${esc(p.white.short)}–${esc(p.black.short)}</a>`).join(', ')}</span></td>
+              <td class="t-left op-name">${esc(o.name)}<span class="op-games">${o.games.map((p) => `<a href="#/game/${p.id}">${esc(p.white.short)}–${esc(p.black.short)}</a>`).join(', ')}</span></td>
               <td>${o.games.length}</td>
             </tr>`).join('')}
           </tbody>
@@ -154,22 +154,22 @@ function accuracySection(s) {
 }
 
 function kpi(label, value, note) {
-  return `<div class="card kpi"><span class="label">${esc(label)}</span><span class="value">${value}</span><span class="note">${esc(note)}</span></div>`
+  return `<div class="stat-tile"><span class="label">${esc(label)}</span><span class="value">${value}</span><span class="note">${esc(note)}</span></div>`
 }
 
 function resultsSplit(s) {
   const segs = [
-    { key: 'white', label: 'White wins', cls: 'white', color: 'var(--c-white)', n: s.results.white },
-    { key: 'draw', label: 'Draws', cls: 'draw', color: 'var(--c-draw)', n: s.results.draw },
-    { key: 'black', label: 'Black wins', cls: 'black', color: 'var(--c-black)', n: s.results.black },
+    { key: 'white', label: 'White wins', cls: 'white', n: s.results.white },
+    { key: 'draw', label: 'Draws', cls: 'draw', n: s.results.draw },
+    { key: 'black', label: 'Black wins', cls: 'black', n: s.results.black },
   ]
   const total = s.finished
   const bar = segs.filter((x) => x.n).map((x) => {
     const share = x.n / total
     const label = share >= 0.12 ? String(x.n) : ''
-    return `<span class="seg ${x.cls}" tabindex="0" style="flex:${x.n};background:${x.color}" data-tip-value="${x.n} · ${percent(share)}" data-tip-label="${esc(x.label)}" aria-label="${esc(`${x.label}: ${x.n} (${percent(share)})`)}">${label}</span>`
+    return `<span class="seg ${x.cls}" tabindex="0" style="flex:${x.n}" data-tip-value="${x.n} · ${percent(share)}" data-tip-label="${esc(x.label)}" aria-label="${esc(`${x.label}: ${x.n} (${percent(share)})`)}">${label}</span>`
   }).join('')
-  const legend = segs.map((x) => `<span><i style="background:${x.color}"></i>${esc(x.label)} <b>${x.n}</b></span>`).join('')
+  const legend = segs.map((x) => `<span><i class="${x.cls}"></i>${esc(x.label)} <b>${x.n}</b></span>`).join('')
   return `<div class="chart"><div class="split" role="group" aria-label="Results by colour">${bar}</div><div class="legend">${legend}</div></div>`
 }
 
