@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { computeStandings, crossTable } from '../js/standings.js'
-import { loadRound1, loadAfterRound, fixture } from './helpers.js'
+import { computeStandings, crossTable, standingsHistory } from '../js/standings.js'
+import { loadRound1, loadAfterRound, loadReal, fixture } from './helpers.js'
 
 const order = (rows) => rows.map((r) => r.player.id)
 
@@ -117,4 +117,25 @@ test('standings record which tiebreak separated tied neighbours', async () => {
   assert.equal(rows[1].decidedBy, 'LOT')   // Orfeo over Vincent
   assert.equal(rows[2].decidedBy, null)    // next player has fewer points
   assert.equal(rows[3].decidedBy, 'LOT')   // Hauke over Paul
+})
+
+test('standings history replays the table round by round', async () => {
+  const model = await loadReal()
+  const history = standingsHistory(model)
+  assert.ok(history.length >= 1)
+  assert.deepEqual(history.map((h) => h.round), history.map((_, i) => i + 1))
+  // After round 1 the table matches the frozen round-1 snapshot.
+  assert.deepEqual(order(history[0].rows), ['j-peukert', 'kaplow', 'tomaszewski', 'h-peukert', 'johnen', 'guo', 'grozea', 'friedrich'])
+  // The last entry is the current table.
+  assert.deepEqual(order(history.at(-1).rows), order(computeStandings(model)))
+})
+
+test('standings history stops at the last round with a finished game', () => {
+  const rounds = [
+    [['a', 'd', '1-0'], ['b', 'c', '1/2-1/2']],
+    [['d', 'c', '*'], ['a', 'b', '*']],
+  ]
+  const history = standingsHistory(fixture(['a', 'b', 'c', 'd'], rounds))
+  assert.deepEqual(history.map((h) => h.round), [1])
+  assert.deepEqual(history[0].rows.map((r) => r.score), [1, 0.5, 0.5, 0])
 })

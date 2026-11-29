@@ -161,6 +161,25 @@ export function crossTable(model, rows = computeStandings(model)) {
   return { rows, cells }
 }
 
+/**
+ * Standings after each round that has at least one finished game: [{ round, rows }]. Each entry
+ * uses only the pairings of rounds 1..n, so a round still in progress counts what is finished.
+ */
+export function standingsHistory(model) {
+  const last = Math.max(0, ...model.pairings.filter((p) => p.finished).map((p) => p.round))
+  const out = []
+  for (const round of model.rounds) {
+    if (round.number > last) break
+    const slice = {
+      ...model,
+      rounds: model.rounds.filter((r) => r.number <= round.number),
+      pairings: model.pairings.filter((p) => p.round <= round.number),
+    }
+    out.push({ round: round.number, rows: computeStandings(slice) })
+  }
+  return out
+}
+
 function sum(values) {
   return values.reduce((a, b) => a + (b ?? 0), 0)
 }

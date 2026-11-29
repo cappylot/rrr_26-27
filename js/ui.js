@@ -20,6 +20,9 @@ export const icon = {
   analyze: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5M8 12.5l2-3 2 2 1.5-2.5"/></svg>',
   arrow: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 18 6M10 6h8v8"/></svg>',
   gear: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',
+  more: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18.5" cy="12" r="1.2"/></svg>',
+  share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 12.5v6A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-6"/></svg>',
+  trophy: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 4.5h9v5a4.5 4.5 0 0 1-9 0ZM7.5 6.5H4.5a3 3 0 0 0 3 4M16.5 6.5h3a3 3 0 0 1-3 4M12 14v3.5M8.5 20h7l-.8-2.5H9.3Z"/></svg>',
   print: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5a1.5 1.5 0 0 1-1.5-1.5v-5A1.5 1.5 0 0 1 5 9h14a1.5 1.5 0 0 1 1.5 1.5v5A1.5 1.5 0 0 1 19 17h-2M7 14h10v6H7Z"/></svg>',
 }
 
@@ -82,6 +85,43 @@ export function terminationLabel(game) {
 
 export function gameDate(pairing) {
   return date(pairing.date ?? pairing.game?.headers?.Date)
+}
+
+export const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+
+/** Result as a compact chip: "1–0", "½–½", "+ –", or a muted dash while unfinished. */
+export function resultChip(pairing) {
+  if (!pairing.finished) return '<span class="result-chip pending">–</span>'
+  const w = sidePoints(pairing, 'white')
+  const b = sidePoints(pairing, 'black')
+  const text = pairing.category === 'forfeit' ? `${pairing.points.white ? '+' : '–'} : ${pairing.points.black ? '+' : '–'}` : `${w}–${b}`
+  return `<span class="result-chip">${esc(text)}</span>`
+}
+
+/**
+ * Multiboard tile: a small board (final or current position, or the start position before any
+ * moves exist) with Black above and White below, like a broadcast multiboard.
+ */
+export function boardTile(p, { showRound = false } = {}) {
+  if (!p.black) {
+    return `<div class="mb-tile bye"><span class="mb-row"><span class="piece-dot w" aria-hidden="true"></span><span class="mb-name">${esc(p.white.short)}</span><span class="mb-pts">${sidePoints(p, 'white')}</span></span><span class="mb-foot">Board ${p.board} · Bye</span></div>`
+  }
+  const g = p.game
+  const fen = g?.moves.length ? g.finalFen : START_FEN
+  const last = g?.moves.at(-1) ?? null
+  const status = !p.finished ? statusPill(p) : p.category === 'forfeit' ? '<span class="badge">Forfeit</span>' : ''
+  const row = (color) => `<span class="mb-row ${sideClass(p, color)}"><span class="piece-dot ${color[0]}" aria-hidden="true"></span><span class="mb-name">${esc(p[color].short)}</span><span class="mb-pts">${p.finished ? sidePoints(p, color) : ''}</span></span>`
+  const d = gameDate(p)
+  const foot = [showRound ? `R${p.round}` : '', `Board ${p.board}`, d].filter(Boolean).join(' · ')
+  const label = `Board ${p.board}: ${p.white.display} against ${p.black.display}${p.finished ? `, ${p.result}` : `, ${statusLabel(p).toLowerCase()}`}`
+  const inner = `
+      ${row('black')}
+      <span class="mb-board${g ? '' : ' empty'}">${boardThumb(fen, { lastMove: last, label: g ? 'Final position' : 'No moves yet' })}${status ? `<span class="mb-status">${status}</span>` : ''}</span>
+      ${row('white')}
+      <span class="mb-foot">${esc(foot)}</span>`
+  return g
+    ? `<a class="mb-tile" href="#/game/${p.id}" aria-label="${esc(label)}">${inner}</a>`
+    : `<div class="mb-tile no-game" aria-label="${esc(label)}">${inner}</div>`
 }
 
 /** Static SVG board for a FEN, drawn with the (already loaded) piece sprite. */

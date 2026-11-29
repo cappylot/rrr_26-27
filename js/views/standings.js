@@ -1,5 +1,6 @@
 import { esc, score, plural } from '../format.js'
-import { TIEBREAKS, crossTable } from '../standings.js'
+import { TIEBREAKS, crossTable, standingsHistory } from '../standings.js'
+import { bumpChart } from '../charts.js'
 import { displayedTiebreaks } from '../export.js'
 import { avatar, formGuide, statusLabel } from '../ui.js'
 import { currentRound } from '../tournament.js'
@@ -20,17 +21,18 @@ export function renderStandings(ctx) {
   const { model, rows } = ctx
   const tbs = displayedTiebreaks(model)
   const round = currentRound(model)
+  const history = standingsHistory(model)
+  const finished = model.pairings.filter((p) => p.finished && p.black).length
+  const total = (model.players.length * (model.players.length - 1)) / 2
 
   return `
   <section class="view" aria-labelledby="standings-title">
     <div class="page-head">
       <div>
-        <p class="eyebrow">${esc(model.meta.format)} · ${esc(plural(model.players.length, 'player'))}</p>
+        <p class="eyebrow">${round ? `After round ${round.number} of ${model.meta.totalRounds}` : 'Not started'} · ${finished} of ${total} games</p>
         <h1 id="standings-title">Standings</h1>
       </div>
     </div>
-
-    ${round ? nowCard(model, round) : ''}
 
     <div class="card">
       <div class="table-wrap">
@@ -38,11 +40,12 @@ export function renderStandings(ctx) {
           <caption class="visually-hidden">Standings after ${round ? `round ${round.number}` : 'no rounds'}</caption>
           <thead>
             <tr>
-              <th class="t-center" scope="col"><abbr title="Rank">#</abbr></th>
-              <th class="t-left" scope="col">Player</th>
+              <th class="rank t-center sticky-a" scope="col"><abbr title="Rank">#</abbr></th>
+              <th class="t-left sticky-b" scope="col">Player</th>
               <th scope="col"><abbr title="Points">Pts</abbr></th>
-              <th scope="col" class="col-optional"><abbr title="Games played">Pl</abbr></th>
-              ${tbs.filter((m) => m !== 'LOT').map((m) => `<th scope="col"><abbr title="${esc(TIEBREAKS[m].name)}">${esc(TIEBREAKS[m].short)}</abbr></th>`).join('')}
+              <th scope="col"><abbr title="Games played">Pl</abbr></th>
+              <th scope="col" class="col-wdl"><abbr title="Wins · draws · losses">W·D·L</abbr></th>
+              ${tbs.filter((m) => m !== 'LOT').map((m) => `<th scope="col" class="tb"><abbr title="${esc(TIEBREAKS[m].name)}" data-tip-value="${esc(m)}" data-tip-label="${esc(TIEBREAKS[m].name)}">${esc(TIEBREAKS[m].short)}</abbr></th>`).join('')}
             </tr>
           </thead>
           <tbody>
@@ -59,37 +62,19 @@ export function renderStandings(ctx) {
       Tap a player for their games.
     </p>
 
-    <h2 class="section-title">Cross-table</h2>
-    <div class="card">
-      ${crossTableHTML(model, rows)}
+    ${history.length ? `
+    <div class="section">
+      <div class="section-head"><h2>Rank by round</h2><span class="hint">Tap a player to highlight</span></div>
+      <div class="card chart-card">${bumpChart(history, { totalRounds: model.meta.totalRounds })}</div>
+    </div>` : ''}
+
+    <div class="section">
+      <div class="section-head"><h2>Cross-table</h2><span class="hint">Row player's score</span></div>
+      <div class="card">
+        ${crossTableHTML(model, rows)}
+      </div>
     </div>
   </section>`
-}
-
-function nowCard(model, round) {
-  const games = round.pairings.filter((p) => p.black)
-  const done = games.filter((p) => p.finished).length
-  const pending = games.filter((p) => !p.finished)
-  const pct = games.length ? done / games.length : 0
-  const C = 2 * Math.PI * 18
-  const text = pending.length
-    ? pending.length === 1
-      ? `${esc(pending[0].white.display)} – ${esc(pending[0].black.display)}: ${esc(statusLabel(pending[0]).toLowerCase())}`
-      : `${plural(pending.length, 'game')} still to finish`
-    : 'All games finished'
-  return `
-    <a class="card now" href="#/pairings/${round.number}" style="color:inherit;text-decoration:none">
-      <svg class="now-ring" viewBox="0 0 46 46" role="img" aria-label="${done} of ${games.length} games finished">
-        <circle class="track" cx="23" cy="23" r="18"/>
-        <circle class="fill" cx="23" cy="23" r="18" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}" transform="rotate(-90 23 23)"/>
-        <text x="23" y="23">${done}/${games.length}</text>
-      </svg>
-      <span class="now-text">
-        <strong>Round ${round.number} of ${model.meta.totalRounds}</strong>
-        <span>${text}</span>
-      </span>
-      <span class="btn">Pairings</span>
-    </a>`
 }
 
 function standingRow(ctx, r, tbs) {
@@ -97,19 +82,20 @@ function standingRow(ctx, r, tbs) {
   const leader = r.rank === 1 && r.score > 0
   return `
     <tr class="${leader ? 'leader' : ''}" data-href="#/player/${esc(r.player.id)}">
-      <td class="rank"><span>${r.rank}</span></td>
-      <td class="player">
+      <td class="rank t-center sticky-a">${r.rank}</td>
+      <td class="player t-left sticky-b">
         <a class="who" href="#/player/${esc(r.player.id)}">
           ${avatar(r.player)}
           <span class="who-text">
-            <span class="who-name">${esc(r.player.display)}</span>
+            <span class="who-name"><span class="full">${esc(r.player.display)}</span><span class="short">${esc(r.player.short)}</span></span>
             ${formGuide(model, r.player, r.cards)}
           </span>
         </a>
       </td>
       <td class="pts">${score(r.score)}</td>
-      <td class="col-optional tb">${r.played}</td>
-      ${tbs.filter((m) => m !== 'LOT').map((m) => `<td class="tb">${score(r.tiebreaks[m] ?? 0)}</td>`).join('')}
+      <td class="sub-num">${r.played}</td>
+      <td class="col-wdl sub-num">${r.wins}·${r.draws}·${r.losses}</td>
+      ${tbs.filter((m) => m !== 'LOT').map((m) => `<td class="tb sub-num">${score(r.tiebreaks[m] ?? 0)}</td>`).join('')}
     </tr>`
 }
 

@@ -5,6 +5,7 @@ import { computeStandings } from './standings.js'
 import { computeStats } from './stats.js'
 import { currentRound } from './tournament.js'
 import { date, esc } from './format.js'
+import { renderOverview } from './views/overview.js'
 import { renderStandings } from './views/standings.js'
 import { renderPairings } from './views/pairings.js'
 import { renderGames } from './views/games.js'
@@ -30,11 +31,12 @@ function parseRoute() {
     case 'analysis': return { name: 'analysis', id: parts[1], ply: parts[2] != null ? Number(parts[2]) : null, query }
     case 'stats': return { name: 'stats', query }
     case 'player': return { name: 'player', id: decodeURIComponent(parts[1] ?? ''), query }
-    default: return { name: 'standings', query }
+    case 'standings': return { name: 'standings', query }
+    default: return { name: 'overview', query }
   }
 }
 
-const NAV_FOR = { standings: 'standings', player: 'standings', pairings: 'pairings', games: 'games', game: 'games', analysis: 'games', stats: 'stats' }
+const NAV_FOR = { overview: 'overview', standings: 'standings', player: 'standings', pairings: 'pairings', games: 'games', game: 'games', analysis: 'games', stats: 'stats' }
 
 /**
  * The game viewer (board, engine, review) is loaded on first use, so if a content blocker stops
@@ -87,8 +89,10 @@ async function render({ scroll = true } = {}) {
     }
     case 'stats': html = renderStats(ctx); title = 'Stats'; break
     case 'player': html = renderPlayer(ctx, route.id); title = ctx.model.playerById.get(route.id)?.display ?? 'Player'; break
-    default: html = renderStandings(ctx); title = 'Standings'
+    case 'standings': html = renderStandings(ctx); title = 'Standings'; break
+    default: html = renderOverview(ctx); title = 'Overview'
   }
+  document.body.classList.toggle('in-viewer', route.name === 'game' || route.name === 'analysis')
   main.innerHTML = html
   document.title = `${title} · ${ctx.model.meta.name}`
   for (const a of document.querySelectorAll('[data-nav]')) {
@@ -134,7 +138,7 @@ function setupTheme() {
     return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
   }
   const sync = () => {
-    const color = getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim()
+    const color = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()
     for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.content = color
     btn.setAttribute('aria-label', dark() ? 'Switch to light theme' : 'Switch to dark theme')
   }
@@ -150,6 +154,16 @@ function setupTheme() {
 function setupInteractions() {
   // Whole standings rows are tappable, not just the name.
   main.addEventListener('click', (e) => {
+    // Rank chart: tap a name or a line to highlight that player; tap again to clear.
+    const series = e.target.closest('[data-chart] [data-series]')
+    if (series) {
+      const chart = series.closest('[data-chart]')
+      const id = series.dataset.series
+      const on = !series.classList.contains('on')
+      for (const el of chart.querySelectorAll('[data-series]')) el.classList.toggle('on', on && el.dataset.series === id)
+      chart.classList.toggle('has-hl', on)
+      return
+    }
     const row = e.target.closest('tr[data-href]')
     if (row && !e.target.closest('a, button')) location.hash = row.dataset.href
   })
@@ -201,7 +215,7 @@ async function start() {
   if (ctx.openings) {
     attachOpenings(ctx.model, ctx.openings)
     recompute()
-    if (['games', 'stats'].includes(ctx.route.name)) render({ scroll: false })
+    if (['overview', 'games', 'stats'].includes(ctx.route.name)) render({ scroll: false })
     else if (ctx.route.name === 'game' || ctx.route.name === 'analysis') {
       const el = main.querySelector('[data-opening]')
       const p = ctx.model.pairingById.get(ctx.route.id)

@@ -73,6 +73,16 @@
   --c-track: #F0F0F2;
   --c-grid: #ECECEF;
 
+  /* Player series (rank chart), by seat */
+  --p1: #5E6AD2;
+  --p2: #0E9F9A;
+  --p3: #D97706;
+  --p4: #E11D48;
+  --p5: #0284C7;
+  --p6: #9333EA;
+  --p7: #65A30D;
+  --p8: #78716C;
+
   /* Review labels (lichess hues) */
   --lbl-best: #22AC38;
   --lbl-inaccuracy: #3A9BD9;
@@ -175,6 +185,14 @@
     --c-seq: #7C85E0;
     --c-track: #1E1E23;
     --c-grid: #26262C;
+    --p1: #8B93E6;
+    --p2: #2DD4BF;
+    --p3: #FBBF24;
+    --p4: #FB7185;
+    --p5: #38BDF8;
+    --p6: #C084FC;
+    --p7: #A3E635;
+    --p8: #A8A29E;
     --lbl-inaccuracy: #56B4E9;
     --lbl-mistake: #E69F00;
     --lbl-blunder: #F06464;
@@ -232,6 +250,14 @@
   --c-seq: #7C85E0;
   --c-track: #1E1E23;
   --c-grid: #26262C;
+  --p1: #8B93E6;
+  --p2: #2DD4BF;
+  --p3: #FBBF24;
+  --p4: #FB7185;
+  --p5: #38BDF8;
+  --p6: #C084FC;
+  --p7: #A3E635;
+  --p8: #A8A29E;
   --lbl-inaccuracy: #56B4E9;
   --lbl-mistake: #E69F00;
   --lbl-blunder: #F06464;
