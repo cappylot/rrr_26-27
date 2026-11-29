@@ -29,7 +29,7 @@ export function setupExport(getCtx) {
     if (document.body.classList.contains('print-doc')) return
     const ctx = getCtx()
     const route = ctx.route
-    if (route?.name === 'standings') preparePrint(ctx, 'standings')
+    if (route?.name === 'standings' || route?.name === 'overview') preparePrint(ctx, 'standings')
     else if (route?.name === 'pairings') preparePrint(ctx, 'pairings', route.round)
   })
   window.addEventListener('afterprint', () => document.body.classList.remove('print-doc'))

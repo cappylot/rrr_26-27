@@ -1,13 +1,14 @@
 /* Print / Save as PDF. The clean documents mirror ChessManager's PDFs: bold title, grey subtitle,
-   a 2pt BoardGreen rule, then a simple table. Any other page prints without the app chrome. */
+   a 2pt accent rule, then a simple table. Any other page prints without the app chrome. */
 
 @page { margin: 14mm 12mm; }
 
 html, body { background: #fff !important; color: #000 !important; }
-body { padding: 0 !important; font: 11pt/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Arial, sans-serif; }
+body { padding: 0 !important; font: 11pt/1.4 "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Arial, sans-serif; }
 
 .app-header, .tab-bar, .app-footer, .problems, dialog, .toast, .tooltip, .skip-link,
-.controls, .actions, .filters, .chips, .now .btn, .back { display: none !important; }
+.controls, .actions, .filters, .chips, .back, .link-more, .vw-back, .eval-chip, .vw-head .icon-btn,
+.move-strip, .tabs, .eval-bar, .panel[data-panel="engine"], .jump-hint { display: none !important; }
 
 .app-main { max-width: none; padding: 0; }
 .card { box-shadow: none !important; border-color: #ccc !important; background: #fff !important; break-inside: avoid; }
@@ -17,7 +18,7 @@ a { color: inherit !important; }
 body.print-doc .app-main { display: none !important; }
 body.print-doc .print-root { display: block !important; }
 
-.pdoc header { border-bottom: 2pt solid #1F7A5C; padding-bottom: 6pt; margin-bottom: 10pt; }
+.pdoc header { border-bottom: 2pt solid #5E6AD2; padding-bottom: 6pt; margin-bottom: 10pt; }
 .pdoc h1 { font-size: 16pt; font-weight: 700; margin: 0; }
 .pdoc header p { font-size: 11.5pt; color: #666; margin: 2pt 0 0; }
 .pdoc table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -37,9 +38,12 @@ body.print-doc .print-root { display: block !important; }
 .board-frame { box-shadow: none !important; }
 .moves { max-height: none !important; overflow: visible !important; }
 
-/* Game pages: compact board and move list. */
-.board-col { max-width: 340px !important; }
-.moves button, .moves .no { padding: 1pt 4pt !important; min-height: 0 !important; font-size: 10pt !important; }
+/* Game pages: compact board, then the full move list and the review. */
+.viewer { display: block !important; }
+.vw-top { position: static !important; }
+.board-col > * { width: 340px !important; min-width: 0 !important; }
+.vw-side, .vw-extra { display: block !important; position: static !important; max-height: none !important; margin-top: 10pt; }
+.viewer .panel[data-panel="moves"], .viewer .panel[data-panel="review"] { display: block !important; }
+.moves button, .moves .no { height: auto !important; padding: 1pt 4pt !important; font-size: 10pt !important; color: #000 !important; }
 .moves button[aria-current] { background: none !important; color: #000 !important; text-decoration: underline; }
-.viewer-stage { display: block !important; }
-.side-col { position: static !important; margin-top: 10pt; }
+.mb-tile, .game-card, .stat-tile, .hero { break-inside: avoid; }

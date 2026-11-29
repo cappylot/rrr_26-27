@@ -132,12 +132,15 @@ npm run serve       # http://localhost:8080
 | Folder or file | Contents |
 |---|---|
 | `js/` | The code. `tournament.js`, `standings.js`, `pgn.js`, `stats.js` and `export.js` are pure logic, which the tests cover. `views/` and `viewer.js` draw the pages. |
-| `css/style.css` | Screen styles. The colours are the ChessManager palette. |
+| `css/tokens.css` | Design tokens: colours (neutral greys, indigo accent, lichess-brown board) for light and dark, type, spacing. Change the look here. |
+| `css/base.css` | Base styles, the header, bottom tab bar, footer and shared components (buttons, cards, chips, tables, export sheet). |
+| `css/pages.css` | Overview, Standings, Rounds, Games, Player and Stats pages. |
+| `css/viewer.css` | The game viewer and Analyze board (phone shell and desktop layout). |
 | `css/print.css` | Print and PDF layout. |
 | `data/openings.json` | The ECO opening table. Regenerate it with `tools/build-openings.mjs`. |
 | `js/review.js`, `js/uci.js`, `js/evaluate.js` | Engine review maths (tested), the UCI client and the analysis runner shared by the browser and `tools/analyze.mjs`. |
 | `data/analysis/` | Stockfish evaluations per game, written by `tools/analyze.mjs`. |
-| `vendor/` | Third-party libraries, copied in unchanged. |
+| `vendor/` | Third-party libraries and the Inter font, copied in unchanged. |
 
 ## Credits
 
@@ -146,4 +149,5 @@ npm run serve       # http://localhost:8080
   chess pieces by Cburnett from Wikimedia Commons, licensed CC BY-SA 3.0.
 - **[Stockfish](https://stockfishchess.org/)** via [stockfish.js](https://github.com/nmrugg/stockfish.js):
   GPLv3 (see `vendor/stockfish/Copying.txt`).
+- **[Inter](https://rsms.me/inter/):** SIL Open Font License 1.1 (see `vendor/inter/LICENSE`).
 - **Opening names:** from the ECO table in [chess-openings](https://www.npmjs.com/package/chess-openings), licensed WTFPL.
