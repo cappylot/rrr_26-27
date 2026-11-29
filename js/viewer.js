@@ -13,7 +13,7 @@ import { esc, resultLabel, plural, date } from './format.js'
 import { movetext } from './pgn.js'
 import { icon, sidePoints, sideClass, terminationLabel, gameDate, copyText, loadSprite, toast } from './ui.js'
 import { download, slug } from './export.js'
-import { LABEL, buildReview, movesHash, parseUci } from './review.js'
+import { LABEL, buildReview, movesHash, parseUci, scoreToCp } from './review.js'
 import { analyseGame } from './evaluate.js'
 import { loadOpenings } from './data.js'
 import { getEngine, createEngine, stopEngine, loadSettings, saveSettings, loadLocalReview, saveLocalReview } from './engine.js'
@@ -35,29 +35,38 @@ export function renderViewer(ctx, id, { analysis = false } = {}) {
   }
   const g = p.game
   const d = gameDate(p)
-  const sub = [`Round ${p.round} · Board ${p.board}`, d, g.headers.TimeControl && g.headers.TimeControl !== '?' ? g.headers.TimeControl : '']
-    .filter(Boolean).join(' · ')
+  const tc = g.headers.TimeControl && g.headers.TimeControl !== '?' ? g.headers.TimeControl : ''
+  const sub = [`Round ${p.round} · Board ${p.board}`, d, tc].filter(Boolean).join(' · ')
   const settings = loadSettings()
   const review = p.review ?? localReview(p)
   const showReview = p.finished && g.moves.length > 0
+  const tabs = analysis
+    ? [['engine', 'Engine'], ['moves', 'Moves'], ...(showReview ? [['review', 'Review']] : [])]
+    : [['moves', 'Moves'], ['engine', 'Engine'], ...(showReview ? [['review', 'Review']] : []), ['info', 'Info']]
+  const tab = analysis ? 'engine' : 'moves'
+  const tab2 = showReview ? 'review' : analysis ? '' : 'info'
+  const engineOn = analysis || settings.enabled
 
-  const head = analysis
-    ? `<a class="back" href="#/game/${p.id}" data-back-game>${icon.chevronLeft}Game</a>
-      <div class="viewer-head">
-        <h1 id="viewer-title">Analysis <span class="muted">·</span> ${esc(p.white.short)} – ${esc(p.black.short)}</h1>
-        <p class="sub">${esc(`Round ${p.round} · Board ${p.board}`)} · Drag pieces to try your own moves</p>
-      </div>`
-    : `<a class="back" href="#/games">${icon.chevronLeft}Games</a>
-      <div class="viewer-head">
-        <h1 id="viewer-title">${esc(p.white.display)} <span class="muted">–</span> ${esc(p.black.display)}</h1>
-        <p class="sub">${esc(sub)}</p>
-      </div>`
+  const head = `
+    <div class="vw-head">
+      ${analysis
+        ? `<a class="icon-btn vw-back" href="#/game/${p.id}" data-back-game aria-label="Back to the game">${icon.chevronLeft}</a>`
+        : `<a class="icon-btn vw-back" href="#/games" aria-label="Back to games">${icon.chevronLeft}</a>`}
+      <div class="vw-title">
+        <h1 id="viewer-title">${analysis ? '<span class="vw-kicker">Analysis</span>' : ''}<span class="full">${esc(p.white.display)} – ${esc(p.black.display)}</span><span class="short">${esc(p.white.short)} – ${esc(p.black.short)}</span></h1>
+        <p class="sub">${esc(analysis ? `Round ${p.round} · Board ${p.board} · Drag pieces to try moves` : sub)}</p>
+      </div>
+      ${analysis
+        ? '<span class="eval-chip on" data-eval-chip aria-live="off"><span data-eval-text>…</span></span>'
+        : `<button type="button" class="eval-chip${engineOn ? ' on' : ''}" data-eval-chip data-eng-toggle aria-pressed="${engineOn}" aria-label="Toggle engine"><span data-eval-text>${engineOn ? '…' : 'Engine'}</span></button>
+      <a class="icon-btn" data-act="analyze" href="#/analysis/${p.id}" aria-label="Analyze with Stockfish" title="Analyze">${icon.analyze}</a>`}
+    </div>`
 
   return `
-  <section class="view viewer ${analysis ? 'analysis' : ''}" aria-labelledby="viewer-title">
-    <div>${head}</div>
-
-    <div class="viewer-stage">
+  <section class="view viewer ${analysis ? 'analysis' : 'game'}${tab2 ? '' : ' no-tab2'}" data-tab="${tab}" data-tab2="${tab2}" aria-labelledby="viewer-title">
+    <div class="vw-top">
+      ${head}
+      <div class="move-strip" data-strip aria-label="Moves"></div>
       <div class="board-col">
         ${analysis ? '' : '<div class="player-bar" data-bar="top"></div>'}
         <div class="board-wrap">
@@ -65,19 +74,18 @@ export function renderViewer(ctx, id, { analysis = false } = {}) {
           <div class="board-frame" data-board aria-label="Chess board" role="img"></div>
         </div>
         ${analysis ? '' : '<div class="player-bar" data-bar="bottom"></div>'}
-        <div class="controls" role="toolbar" aria-label="Move navigation">
-          <button type="button" data-nav-go="first" aria-label="First position (Home)">${icon.first}</button>
-          <button type="button" data-nav-go="prev" aria-label="Previous move (Left arrow)">${icon.prev}</button>
-          <button type="button" class="play" data-nav-go="play" aria-label="Autoplay (Space)" aria-pressed="false">${icon.play}</button>
-          <button type="button" data-nav-go="next" aria-label="Next move (Right arrow)">${icon.next}</button>
-          <button type="button" data-nav-go="last" aria-label="Last position (End)">${icon.last}</button>
-          <button type="button" data-nav-go="flip" aria-label="Flip board (F)">${icon.flip}</button>
-        </div>
-        <p class="visually-hidden" aria-live="polite" data-announce></p>
       </div>
+      <div class="vw-tabs tabs" role="tablist" aria-label="Game panels" data-tabs>
+        ${tabs.map(([k, label]) => `<button type="button" role="tab" id="tab-${k}" aria-controls="panel-${k}" data-tab-btn="${k}" aria-selected="${k === tab}">${label}</button>`).join('')}
+      </div>
+    </div>
 
-      <div class="side-col">
+
+    <div class="vw-side">
+      <div class="panel" id="panel-engine" role="tabpanel" aria-labelledby="tab-engine" data-panel="engine">
         ${engineCardHtml({ analysis, settings })}
+      </div>
+      <div class="panel" id="panel-moves" role="tabpanel" aria-labelledby="tab-moves" data-panel="moves">
         <div class="card moves-card">
           <div class="moves-head">
             <h2>Moves</h2>
@@ -85,27 +93,43 @@ export function renderViewer(ctx, id, { analysis = false } = {}) {
           </div>
           <div class="moves" data-moves></div>
         </div>
-        ${showReview ? reviewCardHtml(p, review) : ''}
-        ${analysis ? '' : `
-        <div class="actions">
-          <a class="btn btn-primary wide" data-act="analyze" href="#/analysis/${p.id}">${icon.analyze}Analyze with Stockfish</a>
-          <button class="btn" type="button" data-act="copy">${icon.copy}Copy PGN</button>
-          <button class="btn" type="button" data-act="download">${icon.download}PGN</button>
-          <a class="btn" data-act="lichess" href="${lichessUrl(g)}" target="_blank" rel="noopener">${icon.external}Lichess</a>
-          <button class="btn" type="button" data-act="link">${icon.link}Link</button>
-        </div>
-        <div class="card">
+      </div>
+      <div class="vw-controls controls" role="toolbar" aria-label="Move navigation">
+        <button type="button" data-nav-go="flip" aria-label="Flip board (F)">${icon.flip}</button>
+        <button type="button" data-nav-go="first" aria-label="First position (Home)">${icon.first}</button>
+        <button type="button" class="big" data-nav-go="prev" aria-label="Previous move (Left arrow)">${icon.prev}</button>
+        <button type="button" class="big" data-nav-go="next" aria-label="Next move (Right arrow)">${icon.next}</button>
+        <button type="button" data-nav-go="last" aria-label="Last position (End)">${icon.last}</button>
+        <button type="button" class="play" data-nav-go="play" aria-label="Autoplay (Space)" aria-pressed="false">${icon.play}</button>
+      </div>
+    </div>
+
+    <div class="vw-extra">
+      ${showReview ? `<div class="panel" id="panel-review" role="tabpanel" aria-labelledby="tab-review" data-panel="review">${reviewCardHtml(p, review)}</div>` : ''}
+      ${analysis ? '' : `
+      <div class="panel" id="panel-info" role="tabpanel" aria-labelledby="tab-info" data-panel="info">
+        <div class="card info-card">
+          <div class="actions">
+            <a class="btn btn-primary wide" data-act="analyze" href="#/analysis/${p.id}">${icon.analyze}Analyze with Stockfish</a>
+            <button class="btn" type="button" data-act="copy">${icon.copy}Copy PGN</button>
+            <button class="btn" type="button" data-act="download">${icon.download}Download</button>
+            <a class="btn" data-act="lichess" href="${lichessUrl(g)}" target="_blank" rel="noopener">${icon.external}Lichess</a>
+            <button class="btn" type="button" data-act="link">${icon.share}Share</button>
+          </div>
           <dl class="info-grid">
             <dt>White</dt><dd><a href="#/player/${esc(p.white.id)}">${esc(p.white.display)}</a></dd>
             <dt>Black</dt><dd><a href="#/player/${esc(p.black.id)}">${esc(p.black.display)}</a></dd>
-            <dt>Result</dt><dd>${esc(resultLabel(p.result))} · ${esc(terminationLabel(g))}</dd>
+            <dt>Result</dt><dd>${esc(resultLabel(p.result))}${terminationLabel(g) ? ` · ${esc(terminationLabel(g))}` : ''}</dd>
             <dt>Length</dt><dd>${esc(plural(g.fullMoves, 'move'))}</dd>
             ${p.opening ? `<dt>Opening</dt><dd>${esc(p.opening.eco)} ${esc(p.opening.name)}</dd>` : ''}
             ${g.headers.Date && date(g.headers.Date) ? `<dt>Date</dt><dd>${esc(date(g.headers.Date))}</dd>` : ''}
+            ${tc ? `<dt>Time control</dt><dd>${esc(tc)}</dd>` : ''}
+            <dt>Round</dt><dd><a href="#/pairings/${p.round}">Round ${p.round}</a> · Board ${p.board}</dd>
           </dl>
-        </div>`}
-      </div>
+        </div>
+      </div>`}
     </div>
+    <p class="visually-hidden" aria-live="polite" data-announce></p>
   </section>`
 }
 
@@ -143,6 +167,10 @@ export async function mountViewer(ctx, root, id, startPly, { analysis = false } 
 
   const frame = root.querySelector('[data-board]')
   const movesEl = root.querySelector('[data-moves]')
+  const stripEl = root.querySelector('[data-strip]')
+  const section = root.querySelector('.viewer')
+  const evalChip = root.querySelector('[data-eval-chip]')
+  const evalText = root.querySelector('[data-eval-text]')
   const announce = root.querySelector('[data-announce]')
   const evalBar = root.querySelector('[data-evalbar]')
   const engineCard = root.querySelector('[data-engine]')
@@ -217,6 +245,28 @@ export async function mountViewer(ctx, root, id, startPly, { analysis = false } 
     if (side && after < 1) html += sideLineHtml()
     html += `<div class="result-row">${esc(resultLabel(g.result) || '*')}<small>${esc(terminationLabel(g))}</small></div>`
     movesEl.innerHTML = html
+    drawStrip()
+  }
+
+  /** The horizontal move strip (phones): the game, or the game up to the side line and then the side line. */
+  let stripKey = null
+  function stripState() {
+    return onSide && side ? `s${side.from}:${side.moves.map((m) => m.san).join(' ')}` : 'g'
+  }
+  function drawStrip() {
+    if (!stripEl) return
+    stripKey = stripState()
+    const useSide = onSide && side
+    const moves = useSide ? [...g.moves.slice(0, side.from), ...side.moves] : g.moves
+    let html = ''
+    moves.forEach((m, i) => {
+      const isSide = useSide && i >= side.from
+      if (m.color === 'w') html += `<span class="no">${m.number}.</span>`
+      else if (i === 0 || (isSide && i === side.from)) html += `<span class="no">${m.number}…</span>`
+      html += isSide ? `<button type="button" class="side" data-side="${i - side.from}">${esc(m.san)}</button>` : moveButton(m, `data-ply="${m.ply}"`)
+    })
+    if (!useSide && g.termination !== 'unfinished' && g.result !== '*') html += `<span class="strip-result">${esc(resultLabel(g.result))}</span>`
+    stripEl.innerHTML = html || '<span class="strip-empty">No moves yet</span>'
   }
 
   function sideLineHtml() {
@@ -227,9 +277,25 @@ export async function mountViewer(ctx, root, id, startPly, { analysis = false } 
     return `<div class="side-line"><span class="side-moves">${parts.join(' ')}</span><button type="button" class="btn sm" data-side-exit>${icon.chevronLeft}Back to game</button></div>`
   }
 
-  function current() {
-    if (onSide && side && ply > side.from) return movesEl.querySelector(`button[data-side="${ply - side.from - 1}"]`)
-    return movesEl.querySelector(`button[data-ply="${ply}"]`)
+  function currentIn(el) {
+    if (!el) return null
+    if (onSide && side && ply > side.from) return el.querySelector(`button[data-side="${ply - side.from - 1}"]`)
+    return el.querySelector(`button[data-ply="${ply}"]`)
+  }
+
+  /** Bring the current move into view inside the move list and the strip, never moving the page. */
+  function scrollCurrent(smooth) {
+    const behavior = smooth ? 'smooth' : 'auto'
+    const cur = currentIn(movesEl)
+    if (cur && movesEl.clientHeight) {
+      const top = movesEl.scrollTop + cur.getBoundingClientRect().top - movesEl.getBoundingClientRect().top - movesEl.clientHeight / 2 + cur.clientHeight / 2
+      movesEl.scrollTo({ top, behavior })
+    } else if (ply === 0) movesEl.scrollTo({ top: 0 })
+    const sc = currentIn(stripEl)
+    if (sc && stripEl.clientWidth) {
+      const left = stripEl.scrollLeft + sc.getBoundingClientRect().left - stripEl.getBoundingClientRect().left - stripEl.clientWidth / 2 + sc.clientWidth / 2
+      stripEl.scrollTo({ left, behavior })
+    } else if (stripEl && ply === 0) stripEl.scrollTo({ left: 0 })
   }
 
   function render(animate) {
@@ -244,16 +310,13 @@ export async function mountViewer(ctx, root, id, startPly, { analysis = false } 
         if (kingSq) board.addMarker(CHECK, kingSq)
       }
     }
-    for (const b of movesEl.querySelectorAll('button[aria-current]')) b.removeAttribute('aria-current')
-    const cur = current()
-    if (cur) {
-      cur.setAttribute('aria-current', 'true')
-      // Scroll only the move list, never the page.
-      const top = movesEl.scrollTop + cur.getBoundingClientRect().top - movesEl.getBoundingClientRect().top - movesEl.clientHeight / 2 + cur.clientHeight / 2
-      movesEl.scrollTo({ top, behavior: animate ? 'smooth' : 'auto' })
-    } else if (ply === 0) {
-      movesEl.scrollTo({ top: 0 })
+    if (stripKey !== stripState()) drawStrip()
+    for (const el of [movesEl, stripEl]) {
+      if (!el) continue
+      for (const b of el.querySelectorAll('button[aria-current]')) b.removeAttribute('aria-current')
+      currentIn(el)?.setAttribute('aria-current', 'true')
     }
+    scrollCurrent(animate)
     buttons.first.disabled = buttons.prev.disabled = ply === 0
     buttons.next.disabled = buttons.last.disabled = ply === total()
     announce.textContent = m ? `${m.number}${m.color === 'w' ? '.' : '…'} ${m.san}` : 'Starting position'
@@ -318,6 +381,19 @@ export async function mountViewer(ctx, root, id, startPly, { analysis = false } 
       go(target, false)
     })
     card.querySelector('[data-review-generate]')?.addEventListener('click', generateReview)
+    // "2 ??" etc.: jump to that side's next move with that label (wrapping around).
+    card.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-jump]')
+      if (!b) return
+      const [color, label] = b.dataset.jump.split(':')
+      const plies = review.perPly.map((pt, i) => i).filter((i) => i > 0 && review.perPly[i].label === label && g.moves[i - 1].color === color)
+      if (!plies.length) return
+      const from = onGameLine() ? ply : side.from
+      const target = plies.find((i) => i > from) ?? plies[0]
+      stop()
+      onSide = false
+      go(target, false)
+    })
   }
 
   async function generateReview(e) {
@@ -377,9 +453,24 @@ export async function mountViewer(ctx, root, id, startPly, { analysis = false } 
       if (engineFen !== fen) return
       linesEl.innerHTML = linesHtml(fen, engineResult, { clickable: analysis })
       updateEvalBar(evalBar, engineResult?.lines[0]?.score, flipped)
+      setChip(engineResult?.lines[0]?.score)
       statusEl.textContent = engineResult?.depth ? `depth ${engineResult.depth}${engineResult.done ? '' : ` / ${settings.depth}`}` : 'Thinking…'
       drawArrows()
     })
+  }
+
+  /** The eval in the header chip: "+1.4", "−0.3", "M3", or "Engine" while it's off. */
+  function setChip(score) {
+    if (!evalChip) return
+    evalChip.classList.toggle('on', engineOn())
+    evalChip.setAttribute('aria-pressed', String(engineOn()))
+    if (!engineOn()) { evalText.textContent = 'Engine'; evalChip.removeAttribute('data-side'); return }
+    if (!score) { evalText.textContent = '…'; evalChip.removeAttribute('data-side'); return }
+    const cp = scoreToCp(score)
+    evalChip.dataset.side = cp > 0 ? 'w' : cp < 0 ? 'b' : ''
+    evalText.textContent = score.mate === 0 ? (score.winner === 'b' ? '0–1' : '1–0')
+      : score.mate != null ? `${score.mate < 0 ? '−' : ''}M${Math.abs(score.mate)}`
+      : `${cp > 0 ? '+' : cp < 0 ? '−' : ''}${Math.abs(score.cp / 100).toFixed(1)}`
   }
 
   async function runEngine() {
@@ -391,6 +482,7 @@ export async function mountViewer(ctx, root, id, startPly, { analysis = false } 
       linesEl.innerHTML = ''
       statusEl.textContent = 'Off'
       engineResult = null
+      setChip(null)
       return
     }
     const fen = fenAt(ply)
@@ -405,9 +497,11 @@ export async function mountViewer(ctx, root, id, startPly, { analysis = false } 
       linesEl.innerHTML = `<div class="eline over">${chess.isCheckmate() ? 'Checkmate' : chess.isStalemate() ? 'Stalemate' : 'Draw'}</div>`
       statusEl.textContent = ''
       updateEvalBar(evalBar, score, flipped)
+      setChip(score)
       return
     }
     if (!linesEl.firstChild) statusEl.textContent = 'Loading engine…'
+    setChip(null)
     let engine
     try {
       engine = await getEngine()
@@ -464,16 +558,22 @@ export async function mountViewer(ctx, root, id, startPly, { analysis = false } 
   })
   engineCard.addEventListener('change', (e) => {
     if (e.target.dataset.eng === 'enabled') {
-      settings.enabled = e.target.checked
-      saveSettings(settings)
-      restartEngine()
-      drawArrows()
+      setEngineEnabled(e.target.checked)
     } else if (e.target.dataset.eng === 'depth') {
       settings.depth = Number(e.target.value)
       saveSettings(settings)
       restartEngine()
     }
   })
+
+  function setEngineEnabled(on) {
+    settings.enabled = on
+    saveSettings(settings)
+    const box = engineCard.querySelector('[data-eng="enabled"]')
+    if (box) box.checked = on
+    restartEngine()
+    drawArrows()
+  }
 
   // ---------- Making moves (analysis) ----------
 
@@ -588,7 +688,7 @@ export async function mountViewer(ctx, root, id, startPly, { analysis = false } 
     else if (action === 'play') play()
   })
 
-  movesEl.addEventListener('click', (e) => {
+  const onMoveClick = (e) => {
     const b = e.target.closest('button')
     if (!b) return
     stop()
@@ -609,10 +709,53 @@ export async function mountViewer(ctx, root, id, startPly, { analysis = false } 
       drawMoves()
       render(false)
     }
+  }
+  movesEl.addEventListener('click', onMoveClick)
+  stripEl?.addEventListener('click', onMoveClick)
+
+  // ---------- Tabs (phones: all panels; desktop: Review / Info under the board) ----------
+
+  const desktop = matchMedia('(min-width: 900px)')
+  const tabButtons = [...root.querySelectorAll('[data-tab-btn]')]
+  function syncTabs() {
+    const active = desktop.matches ? section.dataset.tab2 : section.dataset.tab
+    for (const b of tabButtons) {
+      b.setAttribute('aria-selected', String(b.dataset.tabBtn === active))
+      b.tabIndex = b.dataset.tabBtn === active ? 0 : -1
+    }
+  }
+  function setTab(t) {
+    section.dataset.tab = t
+    if (t === 'review' || t === 'info') section.dataset.tab2 = t
+    syncTabs()
+    if (t === 'moves') scrollCurrent(false)
+  }
+  root.querySelector('[data-tabs]').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tab-btn]')
+    if (b) setTab(b.dataset.tabBtn)
+  })
+  root.querySelector('[data-tabs]').addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+    const visible = tabButtons.filter((b) => b.offsetParent)
+    const i = visible.indexOf(document.activeElement)
+    if (i < 0) return
+    e.preventDefault()
+    e.stopPropagation()
+    const next = visible[(i + (e.key === 'ArrowRight' ? 1 : -1) + visible.length) % visible.length]
+    next.focus()
+    setTab(next.dataset.tabBtn)
+  })
+  const onBreakpoint = () => syncTabs()
+  desktop.addEventListener('change', onBreakpoint)
+  syncTabs()
+
+  evalChip?.addEventListener('click', () => {
+    if (analysis) return
+    setEngineEnabled(!settings.enabled)
   })
 
   const filename = `${slug(`${p.white.last}-${p.black.last}`)}-r${p.round}.pgn`
-  root.querySelector('.actions')?.addEventListener('click', (e) => {
+  section.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]')
     if (!b) return
     if (b.dataset.act === 'analyze') { b.href = `#/analysis/${p.id}/${ply}`; return }
@@ -667,6 +810,7 @@ export async function mountViewer(ctx, root, id, startPly, { analysis = false } 
     reviewAbort?.abort()
     stopEngine()
     document.removeEventListener('keydown', onKey)
+    desktop.removeEventListener('change', onBreakpoint)
     board.destroy()
   }
 }

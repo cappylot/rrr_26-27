@@ -107,16 +107,17 @@ export function reviewCardHtml(p, review) {
       <span class="who"><span class="piece-dot ${c}" aria-hidden="true"></span>${esc(p[color].short)}</span>
       <span class="acc"><b>${accuracyText(review[c].accuracy)}</b><small>accuracy</small></span>
       <span class="counts">
-        ${count('inaccuracy', review[c].inaccuracy)}${count('mistake', review[c].mistake)}${count('blunder', review[c].blunder)}
+        ${count(c, 'inaccuracy', review[c].inaccuracy)}${count(c, 'mistake', review[c].mistake)}${count(c, 'blunder', review[c].blunder)}
       </span>
       <span class="acpl" title="Average centipawn loss">ACPL ${review[c].acpl ?? '–'}</span>
     </div>`
   return `
   <div class="card review-card" data-review>
     <div class="card-head"><h2>Game review</h2><span class="hint">${hint}</span></div>
-    <div class="acc-row">${side('white', 'w')}${side('black', 'b')}</div>
     <div class="graph-wrap" data-graph></div>
     <p class="review-note" data-review-note aria-live="polite"></p>
+    <div class="acc-row">${side('white', 'w')}${side('black', 'b')}</div>
+    <p class="jump-hint">Tap a count to jump to the next one.</p>
   </div>`
 }
 
@@ -124,8 +125,10 @@ export function accuracyText(a) {
   return a == null ? '–' : `${Math.round(a)}%`
 }
 
-function count(label, n) {
-  return `<span class="cnt lbl-${label}" title="${esc(plural(n, LABEL[label].name.toLowerCase()))}"><b>${n}</b> ${LABEL[label].symbol}</span>`
+/** Label count; tapping it jumps to that side's next move with the label. */
+function count(c, label, n) {
+  const what = plural(n, LABEL[label].name.toLowerCase())
+  return `<button type="button" class="cnt lbl-${label}" data-jump="${c}:${label}" ${n ? '' : 'disabled'} title="${esc(n ? `${what} · jump to the next one` : what)}" aria-label="${esc(`${c === 'w' ? 'White' : 'Black'}: ${what}${n ? ', jump to the next one' : ''}`)}"><b>${n}</b>${LABEL[label].symbol}</button>`
 }
 
 /** Win-chance graph over the game. White's share is the filled area. */
