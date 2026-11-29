@@ -1,66 +1,36 @@
+// Rounds: one round at a time as a multiboard (a small board per pairing), with a round switcher.
+
 import { esc, date } from '../format.js'
-import { icon, sidePoints, sideClass, statusPill, gameDate } from '../ui.js'
+import { boardTile } from '../ui.js'
 
 export function renderPairings(ctx, roundNumber) {
   const { model } = ctx
   const round = model.rounds.find((r) => r.number === roundNumber) ?? model.rounds.at(-1)
-  if (!round) return `<section class="view"><div class="page-head"><h1>Pairings</h1></div><div class="card empty">No rounds have been published yet.</div></section>`
+  if (!round) return `<section class="view"><div class="page-head"><div><h1>Rounds</h1></div></div><div class="card empty">No rounds have been published yet.</div></section>`
 
   const games = round.pairings.filter((p) => p.black)
   const done = games.filter((p) => p.finished).length
-  const chips = model.rounds.map((r) => {
+  const chips = Array.from({ length: model.meta.totalRounds }, (_, i) => {
+    const r = model.rounds.find((x) => x.number === i + 1)
+    if (!r) return `<span class="chip future" aria-disabled="true" title="Not paired yet">R${i + 1}</span>`
     const live = r.pairings.some((p) => p.black && !p.finished)
-    return `<a class="chip" href="#/pairings/${r.number}" ${r.number === round.number ? 'aria-current="true"' : ''}>Round ${r.number}${live ? '<span class="dot" aria-label="games in progress"></span>' : ''}</a>`
+    return `<a class="chip" href="#/pairings/${r.number}" ${r.number === round.number ? 'aria-current="true"' : ''} aria-label="Round ${r.number}${live ? ', games still to finish' : ''}">R${r.number}${live ? '<span class="dot" aria-hidden="true"></span>' : ''}</a>`
   }).join('')
+  const dates = games.map((p) => p.date).filter(Boolean).sort()
+  const span = round.date ? date(round.date) : dates.length ? (dates[0] === dates.at(-1) ? date(dates[0]) : `${date(dates[0])} – ${date(dates.at(-1))}`) : ''
 
   return `
   <section class="view" aria-labelledby="pairings-title">
     <div class="page-head">
       <div>
-        <p class="eyebrow">Round ${round.number} of ${model.meta.totalRounds}${round.date ? ` · ${esc(date(round.date))}` : ''}</p>
-        <h1 id="pairings-title">Pairings</h1>
-        <p class="sub">${done} of ${games.length} games finished</p>
+        <p class="eyebrow">Round ${round.number} of ${model.meta.totalRounds}${span ? ` · ${esc(span)}` : ''}</p>
+        <h1 id="pairings-title">Rounds</h1>
+        <p class="sub">${done === games.length ? 'All games finished' : `${done} of ${games.length} games finished`}</p>
       </div>
     </div>
-    ${model.rounds.length > 1 ? `<nav class="chips" aria-label="Rounds">${chips}</nav>` : ''}
-    <div class="boards">
-      ${round.pairings.map((p) => boardCard(p)).join('')}
+    <nav class="chips" aria-label="Rounds">${chips}</nav>
+    <div class="mb-grid rounds-grid">
+      ${round.pairings.map((p) => boardTile(p)).join('')}
     </div>
   </section>`
-}
-
-function boardCard(p) {
-  if (!p.black) {
-    return `
-      <article class="card board-card" aria-label="Board ${p.board}: bye">
-        <div class="board-card-head"><span class="board-no">Board ${p.board}</span><span class="badge">Bye</span></div>
-        ${side(p, 'white')}
-      </article>`
-  }
-  const d = gameDate(p)
-  const right = !p.finished
-    ? statusPill(p)
-    : p.game
-      ? `<a class="board-link" href="#/game/${p.id}">View game${icon.chevronRight}</a>`
-      : p.category === 'forfeit' ? '<span class="badge">Forfeit</span>' : ''
-  return `
-    <article class="card board-card" aria-label="Board ${p.board}: ${esc(p.white.display)} against ${esc(p.black.display)}">
-      <div class="board-card-head">
-        <span class="board-no">Board ${p.board}${d ? `<span class="date">${esc(d)}</span>` : ''}</span>
-        ${right}
-      </div>
-      ${side(p, 'white')}
-      ${side(p, 'black')}
-    </article>`
-}
-
-function side(p, color) {
-  const player = p[color]
-  const cls = sideClass(p, color)
-  return `
-    <div class="side ${cls}">
-      <span class="piece-dot ${color[0]}" role="img" aria-label="${color === 'white' ? 'White' : 'Black'}"></span>
-      <a class="name" href="#/player/${esc(player.id)}">${esc(player.display)}</a>
-      <span class="pts" aria-label="${p.finished ? `${sidePoints(p, color)} points` : 'not finished'}">${p.finished ? sidePoints(p, color) : '–'}</span>
-    </div>`
 }
