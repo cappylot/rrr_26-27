@@ -1,0 +1,250 @@
+/* Royal Round Robin 26/27 — design tokens.
+   One neutral scale, one indigo accent, semantic result colours, lichess-brown board.
+   Dark mode overrides live in a single block: system preference unless the visitor picked a theme. */
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../vendor/inter/inter-latin-wght-normal.woff2") format("woff2-variations"),
+       url("../vendor/inter/inter-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../vendor/inter/inter-latin-ext-wght-normal.woff2") format("woff2-variations"),
+       url("../vendor/inter/inter-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  color-scheme: light;
+
+  /* Neutrals */
+  --bg: #FAFAFA;
+  --surface: #FFFFFF;
+  --surface-2: #F4F4F5;
+  --surface-3: #EBEBED;
+  --overlay: rgba(250, 250, 250, .78);
+  --border: #E6E6E9;
+  --border-strong: #D4D4D8;
+  --text: #18181B;
+  --text-2: #52525B;
+  --text-3: #8A8A93;
+
+  /* Accent (indigo) */
+  --accent: #5E6AD2;
+  --accent-hover: #4F5BC4;
+  --accent-text: #4C57C0;
+  --accent-soft: rgba(94, 106, 210, .10);
+  --accent-softer: rgba(94, 106, 210, .06);
+  --on-accent: #FFFFFF;
+  --mark-bg: #5E6AD2;
+  --mark-line: #C9A227;
+
+  /* Results & status */
+  --win: #16A34A;
+  --win-text: #15803D;
+  --win-soft: rgba(22, 163, 74, .11);
+  --draw: #A1A1AA;
+  --draw-text: #52525B;
+  --draw-soft: rgba(113, 113, 122, .12);
+  --loss: #DC2626;
+  --loss-text: #B91C1C;
+  --loss-soft: rgba(220, 38, 38, .09);
+  --live: #E5484D;
+  --live-soft: rgba(229, 72, 77, .11);
+  --gold: #B7791F;
+  --gold-soft: rgba(201, 162, 39, .16);
+
+  /* Charts */
+  --c-white: #D4D4D8;
+  --c-white-ink: #27272A;
+  --c-draw: #8B93E6;
+  --c-black: #27272A;
+  --c-black-ink: #FAFAFA;
+  --c-seq: #5E6AD2;
+  --c-track: #F0F0F2;
+  --c-grid: #ECECEF;
+
+  /* Review labels (lichess hues) */
+  --lbl-best: #22AC38;
+  --lbl-inaccuracy: #3A9BD9;
+  --lbl-mistake: #D98A00;
+  --lbl-blunder: #DF5353;
+  --lbl-book: #A0794D;
+  --eval-white: #F4F4F5;
+  --eval-black: #3F3F46;
+
+  /* Board (lichess brown) */
+  --sq-light: #F0D9B5;
+  --sq-dark: #B58863;
+  --sq-mark: rgba(155, 199, 0, .41);
+  --sq-check: rgba(229, 72, 77, .62);
+  --arrow-engine: #4F5BC4;
+  --arrow-better: #15781B;
+
+  /* Piece dots (colour indicators) */
+  --dot-white: #FFFFFF;
+  --dot-white-border: #A1A1AA;
+  --dot-black: #27272A;
+  --dot-black-border: #27272A;
+
+  /* Shape */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r: 10px;
+  --r-lg: 14px;
+  --r-pill: 999px;
+  --shadow-xs: 0 1px 2px rgba(24, 24, 27, .05);
+  --shadow-sm: 0 1px 2px rgba(24, 24, 27, .04), 0 2px 8px rgba(24, 24, 27, .04);
+  --shadow-lg: 0 12px 40px rgba(24, 24, 27, .16), 0 2px 6px rgba(24, 24, 27, .06);
+  --ring: 0 0 0 3px rgba(94, 106, 210, .28);
+
+  /* Spacing (4-pt scale) */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+
+  /* Type */
+  --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 15px;
+  --fs-lg: 17px;
+  --fs-xl: 20px;
+  --fs-2xl: 28px;
+  --fs-3xl: 36px;
+
+  /* Layout */
+  --gutter: 16px;
+  --content: 1120px;
+  --header-h: 56px;
+  --tab-h: 56px;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0B0B0D;
+    --surface: #131316;
+    --surface-2: #1A1A1E;
+    --surface-3: #222227;
+    --overlay: rgba(11, 11, 13, .74);
+    --border: #232328;
+    --border-strong: #303037;
+    --text: #EDEDEF;
+    --text-2: #A1A1AA;
+    --text-3: #6E6E78;
+    --accent: #6872DA;
+    --accent-hover: #7C85E0;
+    --accent-text: #9AA2EC;
+    --accent-soft: rgba(124, 133, 224, .16);
+    --accent-softer: rgba(124, 133, 224, .08);
+    --win: #3FB950;
+    --win-text: #56D364;
+    --win-soft: rgba(63, 185, 80, .15);
+    --draw: #71717A;
+    --draw-text: #A1A1AA;
+    --draw-soft: rgba(161, 161, 170, .14);
+    --loss: #F0524F;
+    --loss-text: #FF7B72;
+    --loss-soft: rgba(240, 82, 79, .14);
+    --live: #FF6369;
+    --live-soft: rgba(255, 99, 105, .15);
+    --gold: #E3B341;
+    --gold-soft: rgba(227, 179, 65, .16);
+    --c-white: #E4E4E7;
+    --c-white-ink: #18181B;
+    --c-draw: #7C85E0;
+    --c-black: #52525B;
+    --c-black-ink: #FAFAFA;
+    --c-seq: #7C85E0;
+    --c-track: #1E1E23;
+    --c-grid: #26262C;
+    --lbl-inaccuracy: #56B4E9;
+    --lbl-mistake: #E69F00;
+    --lbl-blunder: #F06464;
+    --eval-white: #E4E4E7;
+    --eval-black: #2A2A30;
+    --arrow-engine: #7C85E0;
+    --arrow-better: #3FB950;
+    --dot-white: #F4F4F5;
+    --dot-white-border: #F4F4F5;
+    --dot-black: #18181B;
+    --dot-black-border: #71717A;
+    --shadow-xs: none;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .3);
+    --shadow-lg: 0 16px 48px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .06);
+    --ring: 0 0 0 3px rgba(124, 133, 224, .35);
+  }
+}
+
+/* Same values when the visitor chose dark explicitly (kept in sync with the block above). */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0B0B0D;
+  --surface: #131316;
+  --surface-2: #1A1A1E;
+  --surface-3: #222227;
+  --overlay: rgba(11, 11, 13, .74);
+  --border: #232328;
+  --border-strong: #303037;
+  --text: #EDEDEF;
+  --text-2: #A1A1AA;
+  --text-3: #6E6E78;
+  --accent: #6872DA;
+  --accent-hover: #7C85E0;
+  --accent-text: #9AA2EC;
+  --accent-soft: rgba(124, 133, 224, .16);
+  --accent-softer: rgba(124, 133, 224, .08);
+  --win: #3FB950;
+  --win-text: #56D364;
+  --win-soft: rgba(63, 185, 80, .15);
+  --draw: #71717A;
+  --draw-text: #A1A1AA;
+  --draw-soft: rgba(161, 161, 170, .14);
+  --loss: #F0524F;
+  --loss-text: #FF7B72;
+  --loss-soft: rgba(240, 82, 79, .14);
+  --live: #FF6369;
+  --live-soft: rgba(255, 99, 105, .15);
+  --gold: #E3B341;
+  --gold-soft: rgba(227, 179, 65, .16);
+  --c-white: #E4E4E7;
+  --c-white-ink: #18181B;
+  --c-draw: #7C85E0;
+  --c-black: #52525B;
+  --c-black-ink: #FAFAFA;
+  --c-seq: #7C85E0;
+  --c-track: #1E1E23;
+  --c-grid: #26262C;
+  --lbl-inaccuracy: #56B4E9;
+  --lbl-mistake: #E69F00;
+  --lbl-blunder: #F06464;
+  --eval-white: #E4E4E7;
+  --eval-black: #2A2A30;
+  --arrow-engine: #7C85E0;
+  --arrow-better: #3FB950;
+  --dot-white: #F4F4F5;
+  --dot-white-border: #F4F4F5;
+  --dot-black: #18181B;
+  --dot-black-border: #71717A;
+  --shadow-xs: none;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .3);
+  --shadow-lg: 0 16px 48px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .06);
+  --ring: 0 0 0 3px rgba(124, 133, 224, .35);
+}
