@@ -13,8 +13,8 @@ export function renderPairings(ctx, roundNumber) {
   const chips = Array.from({ length: model.meta.totalRounds }, (_, i) => {
     const r = model.rounds.find((x) => x.number === i + 1)
     if (!r) return `<span class="chip future" aria-disabled="true" title="Not paired yet">R${i + 1}</span>`
-    const live = r.pairings.some((p) => p.black && !p.finished)
-    return `<a class="chip" href="#/pairings/${r.number}" ${r.number === round.number ? 'aria-current="true"' : ''} aria-label="Round ${r.number}${live ? ', games still to finish' : ''}">R${r.number}${live ? '<span class="dot" aria-hidden="true"></span>' : ''}</a>`
+    const live = r.pairings.some((p) => p.black && p.status === 'ongoing')
+    return `<a class="chip" href="#/pairings/${r.number}" ${r.number === round.number ? 'aria-current="true"' : ''} aria-label="Round ${r.number}${live ? ', games in progress' : ''}">R${r.number}${live ? '<span class="dot" aria-hidden="true"></span>' : ''}</a>`
   }).join('')
   const dates = games.map((p) => p.date).filter(Boolean).sort()
   const span = round.date ? date(round.date) : dates.length ? (dates[0] === dates.at(-1) ? date(dates[0]) : `${date(dates[0])} – ${date(dates.at(-1))}`) : ''

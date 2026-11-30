@@ -105,7 +105,7 @@ function roundLine(model, pairing, id) {
     <span class="pr-round">R${pairing.round}</span>
     ${thumb}
     <span class="pr-opp">
-      <span class="pr-name"><span class="piece-dot ${isWhite ? 'w' : 'b'}" role="img" aria-label="${isWhite ? 'White' : 'Black'}"></span>${esc(opp.display)}</span>
+      <span class="pr-name"><span class="piece-dot ${isWhite ? 'w' : 'b'}" role="img" aria-label="${isWhite ? 'White' : 'Black'}"></span><span class="nm">${esc(opp.display)}</span></span>
       <span class="pr-sub">${[pairing.category === 'forfeit' ? 'Forfeit' : '', pairing.opening?.name ?? '', d].filter(Boolean).map(esc).join(' · ') || '&nbsp;'}</span>
     </span>
     <span class="pr-acc"${acc == null ? '' : ' title="Accuracy"'}>${acc == null ? '' : `${Math.round(acc)}%`}</span>

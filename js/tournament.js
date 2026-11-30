@@ -89,7 +89,9 @@ export function buildModel(json) {
             category: pts.category,
             points: { white: pts.white, black: pts.black },
             finished: pts.category !== 'pending',
-            status: pts.category === 'pending' ? (p.status ?? 'ongoing') : 'finished',
+            // A pending game with neither a PGN nor a date hasn't been played yet, so it isn't "Live".
+            status: pts.category !== 'pending' ? 'finished'
+              : p.status ?? (p.pgn || p.date || r.date ? 'ongoing' : 'scheduled'),
             date: p.date ?? r.date ?? null,
             pgnPath: p.pgn ?? null,
             game: null, // filled in by the loader once the PGN has been parsed

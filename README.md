@@ -25,7 +25,7 @@ Find the pairing in `data/tournament.json` and set its `result`:
 | `result` | Meaning |
 |---|---|
 | `"1-0"` / `"0-1"` / `"1/2-1/2"` | Game played |
-| `"*"` | Not finished yet. It shows as **Live**. Add `"status": "scheduled"` or `"status": "postponed"` to show that instead. |
+| `"*"` | Not finished yet. It shows as **Not started** until the pairing has a `"pgn"` or a `"date"`, then as **Live**. Add `"status": "ongoing"`, `"scheduled"` or `"postponed"` to set it yourself. |
 | `"+-"` / `"-+"` | Forfeit win for White or Black |
 | `"--"` | Both players forfeit |
 
