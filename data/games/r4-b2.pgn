@@ -1,0 +1,25 @@
+[Event "casual classical game"]
+[Site "https://lichess.org/game/Obolh3t7"]
+[Date "2026.12.27"]
+[Round "4.2"]
+[White "Peukert, Jonathan"]
+[Black "Grozea, Nicolae Theodor"]
+[Result "0-1"]
+[GameId "Obolh3t7"]
+[UTCDate "2026.12.27"]
+[UTCTime "11:56:41"]
+[WhiteElo "1500"]
+[BlackElo "1500"]
+[Variant "Standard"]
+[TimeControl "7200+30"]
+[ECO "B12"]
+[Opening "Caro-Kann Defense: Advance Variation, Botvinnik-Carls Defense"]
+[Termination "Normal"]
+
+1. e4 c6 2. d4 d5 3. e5 c5 4. Nf3 cxd4 5. Nxd4 Nc6 6. Nxc6 bxc6 7. Bd3 e6 
+8. O-O a5 9. Qe2 Qb6 10. c4 Ba6 11. b3 Ne7 12. Be3 d4 13. Bg5 c5 
+14. f4 Nf5 15. Bxf5 exf5 16. Re1 Bc8 17. Qf3 Rb8 18. Rd1 Be7 19. Bxe7 Kxe7 
+20. Na3 Bd7 21. Qd5 Rhd8 22. Qf3 Ra8 23. Qh5 h6 24. Rd3 a4 25. Rg3 Kf8 
+26. Re1 Qa5 27. Re2 axb3 28. Rxb3 Bc6 29. e6 fxe6 30. Rxe6 Be4 31. Kf1 d3 
+32. Rb7 Bxb7 33. Qxf5+ Kg8 34. Re7 Rf8 35. Qe6+ Kh8 36. Qe5 Rg8 37. Nb5 Qd2 
+38. Nd6 Qxg2+ 39. Ke1 d2+ 40. Kd1 Bf3+ 41. Kc2 d1=Q+ 42. Kc3 Qgc2# 0-1
