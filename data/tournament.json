@@ -4,7 +4,7 @@
   "format": "Round robin",
   "timeControl": "Classical",
   "totalRounds": 7,
-  "updated": "2026-12-27",
+  "updated": "2026-12-30",
   "scoring": { "win": 1, "draw": 0.5, "loss": 0, "bye": 0 },
   "tiebreaks": ["SB", "DE", "WIN", "BWG", "LOT"],
   "players": [
@@ -51,7 +51,16 @@
         { "board": 1, "white": "friedrich",   "black": "johnen",      "result": "1/2-1/2", "date": "2026-12-10", "pgn": "games/r4-b1.pgn" },
         { "board": 2, "white": "j-peukert",   "black": "grozea",      "result": "0-1", "date": "2026-12-27", "pgn": "games/r4-b2.pgn" },
         { "board": 3, "white": "kaplow",      "black": "tomaszewski", "result": "0-1", "date": "2026-12-13", "pgn": "games/r4-b3.pgn" },
-        { "board": 4, "white": "guo",         "black": "h-peukert",   "result": "*" }
+        { "board": 4, "white": "guo",         "black": "h-peukert",   "result": "1-0", "date": "2026-12-29", "pgn": "games/r4-b4.pgn" }
+      ]
+    },
+    {
+      "number": 5,
+      "pairings" : [
+        { "board": 1, "white" : "h-peukert",   "black": "friedrich",   "result": "*", "date": "", "pgn": "" },
+        { "board": 2, "white" : "tomaszewski", "black": "guo",         "result": "*",  "date": "", "pgn": "" },
+        { "board": 3, "white" : "grozea",      "black": "kaplow",      "result": "*",  "date": "", "pgn": "" },
+        { "board": 4, "white" : "johnen",      "black": "j-peukert",   "result": "*",  "date": "", "pgn": "" }
       ]
     }
   ]
